@@ -18,6 +18,10 @@ source:
   sha256: ${{ sha256 }}
   patches:
     - patches/disable-bmpcp-py.patch
+    - if: win
+      # this patch can be removed in the next release (2.13.1 or 2.14.0?)
+      # patch merged upstream in https://github.com/ornladios/ADIOS2/pull/5403
+      then: patches/windows-hdf5-mpi-registration.patch
 
 build:
   number: ${{ build_number }}
