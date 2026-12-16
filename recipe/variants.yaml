@@ -1,8 +1,12 @@
 # MPI variants configuration for rattler-build
 mpi:
   - nompi
-  - mpich
-  - openmpi
+  - if: win
+    then: impi
+  - if: unix
+    then: mpich
+  - if: unix
+    then: openmpi
 
 # ABI3: the bindings need Python >= 3.12 (nanobind stable ABI), so raise
 # python_min above the conda-forge default and build only the python_min variant
