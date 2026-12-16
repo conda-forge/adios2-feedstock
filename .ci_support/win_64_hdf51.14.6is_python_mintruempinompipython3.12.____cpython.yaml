@@ -22,6 +22,8 @@ fortran_compiler_version:
 - '21'
 hdf5:
 - 1.14.6
+impi_devel:
+- 2021.19.0
 is_abi3:
 - true
 is_python_min:
