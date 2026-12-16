@@ -5,9 +5,8 @@ context:
   name: adios2
   version: "2.13.0"
   sha256: fd228dcab305ae2ec40787a2196da799b608a579b4d9cc623e35b7fdf81c9336
-  build: 1
   mpi_prefix: ${{ 'nompi' if mpi == 'nompi' else 'mpi_' + mpi }}
-  build_number: 1
+  build_number: 2
 
 recipe:
   name: ${{ name }}
@@ -18,9 +17,16 @@ source:
   sha256: ${{ sha256 }}
   patches:
     - patches/disable-bmpcp-py.patch
+    - if: win
+      # this patch can be removed in the next release (2.13.1 or 2.14.0?)
+      # patch merged upstream in https://github.com/ornladios/ADIOS2/pull/5403
+      then: patches/windows-hdf5-mpi-registration.patch
 
 build:
   number: ${{ build_number }}
+  skip:
+    - if: win and mpi != 'nompi' and match(hdf5, '<2')
+      then: true
 
 outputs:
   - staging:
@@ -51,13 +57,19 @@ outputs:
             - numpy
             - if: mpi != "nompi"
               then:
-                - ${{ mpi }}
+                - if: win and mpi == 'impi'
+                  then: impi-devel
+                - if: not win
+                  then: ${{ mpi }}
       host:
         - python
         - numpy
         - if: mpi != "nompi"
           then:
-            - ${{ mpi }}
+            - if: win and mpi == 'impi'
+              then: impi-devel
+            - if: not win
+              then: ${{ mpi }}
             - mpi4py
         - libffi
         - hdf5
@@ -87,8 +99,6 @@ outputs:
       string: ${{ mpi_prefix }}_h${{ hash }}_${{ build_number }}
       skip:
         - if: python_impl == "pypy"
-          then: true
-        - if: win and mpi != 'nompi'
           then: true
         - if: is_abi3 and not is_python_min
           then: true
@@ -185,8 +195,6 @@ outputs:
       skip:
         - if: python_impl == "pypy"
           then: true
-        - if: win and mpi != 'nompi'
-          then: true
         - if: is_abi3 and not is_python_min
           then: true
       files:
@@ -218,7 +226,11 @@ outputs:
             - cross-python_${{ target_platform }}
             - numpy
             - if: mpi != "nompi"
-              then: ${{ mpi }}
+              then:
+                - if: win and mpi == 'impi'
+                  then: impi-devel
+                - if: not win
+                  then: ${{ mpi }}
       host:
         - if: is_abi3
           then: python-abi3
@@ -229,7 +241,10 @@ outputs:
         - numpy
         - if: mpi != "nompi"
           then:
-            - ${{ mpi }}
+            - if: win and mpi == 'impi'
+              then: impi_rt
+            - if: not win
+              then: ${{ mpi }}
             - mpi4py
       run_exports:
         # Downstream packages that host adios2 get adios2 (Python + tools) at runtime
